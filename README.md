@@ -504,13 +504,6 @@ Contributions, issues, and feature requests are welcome!
 5. Open a Pull Request
 
 ---
-
-## 📄 License
-
-This project is licensed under the **MIT License**. Add a `LICENSE` file to the repository root to make this official, or replace this section with the license of your choice.
-
----
-
 ## 🙏 Acknowledgements
 
 - [raylib](https://www.raylib.com/) by Ramon Santamaria (@raysan5) and contributors, a simple and easy-to-use library for learning game programming. raylib is licensed under the zlib/libpng license.
