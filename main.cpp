@@ -1,8 +1,9 @@
 #include <raylib.h>
+#include<raymath.h>
+
 
 int playerScore = 0;
 int cpuScore = 0;
-// float dt = GetFrameTime();
 Color Green = Color{38, 185, 154, 255};
 Color Dark_green = Color{20, 160, 133, 255};
 Color Light_green = Color{129, 204, 184, 255};
@@ -56,6 +57,13 @@ public:
         speed_x *= speedChoices[GetRandomValue(0, 1)];
         speed_y *= speedChoices[GetRandomValue(0, 1)];
     }
+
+    float getOffset(float centre, float paddleHeight){
+        float distance = y - centre;
+        float offset = distance / (paddleHeight / 2);
+        return offset;
+    }
+
 };
 
 // Paddle class
@@ -78,6 +86,7 @@ public:
     float x, y;
     float width, height;
     float speed;
+    float centre;
 
     void Draw()
     {
@@ -95,14 +104,6 @@ public:
             y += speed * dt;
         }
 
-        if (y <= 0)
-        {
-            y = 0;
-        }
-        if (y + height >= GetScreenHeight())
-        {
-            y = GetScreenHeight() - height;
-        }
         LimitMovement();
     }
 };
@@ -110,7 +111,7 @@ public:
 class CPUPaddle : public Paddle
 {
 public:
-    void update(int ballY, float dt)
+    void update(float ballY, float dt)
     {
         if (y + height / 2 < ballY)
         {
@@ -154,6 +155,8 @@ int main()
     rightPaddle.x = screenWidth - rightPaddle.width - 10;
     rightPaddle.y = screenHeight / 2 - (rightPaddle.height / 2);
     rightPaddle.speed = 360; // 360 pixels per second
+    
+
 
     InitWindow(screenWidth, screenHeight, "Pong Game");
     SetTargetFPS(60); // This makes sure each computer runs on the same speed.
@@ -167,16 +170,25 @@ int main()
         rightPaddle.update(dt);
         leftPaddle.update(ball.y, dt);
 
+        //Centre calculation
+        leftPaddle.centre = leftPaddle.y + leftPaddle.height / 2;
+        rightPaddle.centre = rightPaddle.y + rightPaddle.height / 2;
+        
+
         // Checking Collisions
         if (ball.speed_x > 0 && CheckCollisionCircleRec(Vector2{ball.x, ball.y}, ball.radius, Rectangle{rightPaddle.x, rightPaddle.y, rightPaddle.width, rightPaddle.height}))
         {
             ball.x = rightPaddle.x - ball.radius;
             ball.speed_x *= -1;
+            float offset = Clamp(ball.getOffset(rightPaddle.centre, rightPaddle.height), -1.0f, 1.0f);
+            ball.speed_y = 420*offset;
         }
         if (ball.speed_x < 0 && CheckCollisionCircleRec(Vector2{ball.x, ball.y}, ball.radius, Rectangle{leftPaddle.x, leftPaddle.y, leftPaddle.width, leftPaddle.height}))
         {
             ball.x = (leftPaddle.x + leftPaddle.width) + ball.radius;
             ball.speed_x *= -1;
+            float offset = Clamp(ball.getOffset(leftPaddle.centre, leftPaddle.height), -1.0f, 1.0f);
+            ball.speed_y = 420*offset;
         }
 
         // Drawing logic
