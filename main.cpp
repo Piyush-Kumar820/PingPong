@@ -1,6 +1,6 @@
 #include <raylib.h>
 #include<raymath.h>
-
+#include <cmath>
 
 int playerScore = 0;
 int cpuScore = 0;
@@ -15,6 +15,8 @@ public:
     float x, y;
     float speed_x, speed_y;
     int radius;
+    static constexpr float SPEED = 600.0f;
+    static constexpr float MAX_BOUNCE_ANGLE = 45.0f;
 
     void Draw()
     {
@@ -50,18 +52,35 @@ public:
 
     void resetball()
     {
-        x = GetScreenWidth() / 2;
-        y = GetScreenHeight() / 2;
+        x = GetScreenWidth() / 2.0f;
+        y = GetScreenHeight() / 2.0f;
 
-        int speedChoices[2] = {-1, 1};
-        speed_x *= speedChoices[GetRandomValue(0, 1)];
-        speed_y *= speedChoices[GetRandomValue(0, 1)];
+        float angle = GetRandomValue(15, 45) * DEG2RAD;
+
+        int directionX = GetRandomValue(0, 1) ? 1 : -1;
+        int directionY = GetRandomValue(0, 1) ? 1 : -1;
+
+        speed_x = directionX * SPEED * std::cos(angle);
+        speed_y = directionY * SPEED * std::sin(angle);
     }
 
     float getOffset(float centre, float paddleHeight){
         float distance = y - centre;
         float offset = distance / (paddleHeight / 2);
         return offset;
+    }
+
+    void setVelocity(float angle, bool moveRight)
+    {
+        float angleRadians = angle * DEG2RAD;
+
+        speed_x = SPEED * std::cos(angleRadians);
+        speed_y = SPEED * std::sin(angleRadians);
+
+        if (!moveRight)
+        {
+            speed_x *= -1;
+        }
     }
 
 };
@@ -111,16 +130,15 @@ public:
 class CPUPaddle : public Paddle
 {
 public:
+
     void update(float ballY, float dt)
     {
-        if (y + height / 2 < ballY)
-        {
-            y += speed * dt;
-        }
-        if (y + height / 2 > ballY)
-        {
-            y -= speed * dt;
-        }
+        float distance = ballY - (y + height / 2.0f);
+
+        float maxMovement = speed * dt;
+
+        y += Clamp(distance, -maxMovement, maxMovement);
+
         LimitMovement();
     }
 };
@@ -138,8 +156,9 @@ int main()
     // Ball
     ball.x = screenWidth / 2;
     ball.y = screenHeight / 2;
-    ball.speed_x = 420; // 7*60
-    ball.speed_y = 420; // 7*60
+    float initialAngle = 45.0f * DEG2RAD;
+    ball.speed_x = Ball::SPEED * std::cos(initialAngle);
+    ball.speed_y = Ball::SPEED * std::sin(initialAngle);
     ball.radius = 20;
 
     // left Paddle initialization
@@ -176,21 +195,31 @@ int main()
         
 
         // Checking Collisions
-        if (ball.speed_x > 0 && CheckCollisionCircleRec(Vector2{ball.x, ball.y}, ball.radius, Rectangle{rightPaddle.x, rightPaddle.y, rightPaddle.width, rightPaddle.height}))
+        // Right paddle collision
+        if (ball.speed_x > 0 &&CheckCollisionCircleRec(Vector2{ball.x, ball.y},ball.radius,Rectangle{rightPaddle.x, rightPaddle.y, rightPaddle.width, rightPaddle.height}))
         {
+            // Correct the ball's position
             ball.x = rightPaddle.x - ball.radius;
-            ball.speed_x *= -1;
-            float offset = Clamp(ball.getOffset(rightPaddle.centre, rightPaddle.height), -1.0f, 1.0f);
-            ball.speed_y = 420*offset;
+
+            // Calculate the normalized collision offset
+            float offset = Clamp(ball.getOffset(rightPaddle.centre, rightPaddle.height),-1.0f, 1.0f);
+
+            // Redirect the ball towards the left
+            ball.setVelocity(offset * Ball::MAX_BOUNCE_ANGLE, false);
         }
-        if (ball.speed_x < 0 && CheckCollisionCircleRec(Vector2{ball.x, ball.y}, ball.radius, Rectangle{leftPaddle.x, leftPaddle.y, leftPaddle.width, leftPaddle.height}))
+        if (ball.speed_x < 0 && CheckCollisionCircleRec(Vector2{ball.x, ball.y},ball.radius, Rectangle{leftPaddle.x, leftPaddle.y,leftPaddle.width, leftPaddle.height}))
         {
-            ball.x = (leftPaddle.x + leftPaddle.width) + ball.radius;
-            ball.speed_x *= -1;
-            float offset = Clamp(ball.getOffset(leftPaddle.centre, leftPaddle.height), -1.0f, 1.0f);
-            ball.speed_y = 420*offset;
+            // Correct the ball's position
+            ball.x = leftPaddle.x + leftPaddle.width + ball.radius;
+
+            // Calculate the normalized collision offset
+            float offset = Clamp(ball.getOffset(leftPaddle.centre, leftPaddle.height),-1.0f, 1.0f);
+
+            // Redirect the ball towards the right
+            ball.setVelocity(offset * Ball::MAX_BOUNCE_ANGLE, true);
         }
 
+        
         // Drawing logic
         BeginDrawing();
         ClearBackground(Dark_green);
