@@ -1,8 +1,6 @@
-# PingPong
-A classic Pong game built with C++20 and raylib. Play against a CPU-controlled paddle using the arrow keys, with live scoring, ball physics, and a custom green theme. Uses CMake with FetchContent to download and build raylib automatically, so setup is just configure, build, and play.
 # 🏓 PongGame
 
-A classic **Pong** game written in modern **C++20** using the [raylib](https://www.raylib.com/) graphics library. Play against a computer-controlled opponent, track the score live, and enjoy a clean green-themed arena. The project is built with **CMake**, and raylib is downloaded and compiled automatically, so there is nothing to install manually.
+A classic **Pong** game written in modern **C++20** using the [raylib](https://www.raylib.com/) graphics library. Play against a computer-controlled opponent, aim your shots with angle-based paddle bounces, track the score live, and enjoy a clean green-themed arena. The project is built with **CMake**, and raylib is downloaded and compiled automatically, so there is nothing to install manually.
 
 <!-- Add a screenshot or GIF of your game here, for example: -->
 <!-- ![Gameplay Screenshot](assets/screenshot.png) -->
@@ -30,13 +28,16 @@ A classic **Pong** game written in modern **C++20** using the [raylib](https://w
 ## ✨ Features
 
 - 🎮 **Single-player vs CPU**: control the right paddle while the CPU controls the left one.
-- ⚽ **Bouncing ball physics**: the ball bounces off the top and bottom walls and both paddles.
-- 🔄 **Automatic round reset**: after every point the ball returns to the centre and launches in a random direction.
+- 🎯 **Angle-based bounce physics**: the ball's rebound angle depends on *where* it hits the paddle (up to ±45°), so you can aim your shots.
+- ⏱️ **Frame-rate independent movement**: all motion uses delta time (`GetFrameTime()`), with speeds defined in **pixels per second**.
+- 🔄 **Automatic round reset**: after every point the ball returns to the centre and launches at a random angle (15°–45°) in a random direction.
+- 🤖 **Smooth CPU opponent**: the AI tracks the ball with a speed-limited, clamped movement, which makes it strong but beatable.
 - 🧮 **Live scoreboard**: both scores are rendered on screen in large text.
 - 🎨 **Custom colour palette**: a two-tone green court, a light-green centre circle, and a yellow ball.
 - 🧱 **Object-oriented design**: `Ball`, `Paddle`, and `CPUPaddle` classes, with inheritance for the CPU opponent.
+- 🛡️ **Robust collisions**: position correction on paddle hits and direction checks prevent the ball from getting stuck inside a paddle or walls.
 - 📦 **Zero manual dependencies**: CMake's `FetchContent` downloads and builds raylib for you.
-- ⏱️ **Locked 60 FPS**: consistent game speed on different machines.
+- 🖥️ **Capped at 60 FPS**: consistent, smooth rendering on different machines.
 
 ---
 
@@ -50,14 +51,19 @@ A classic **Pong** game written in modern **C++20** using the [raylib](https://w
 
 **Rules**
 
-1. The ball starts at the centre of the court and moves diagonally.
+1. The game starts with the ball at the centre of the court, moving diagonally at 45°.
 2. Bounce the ball back with your paddle. The ball also bounces off the top and bottom edges.
-3. If the ball passes the **left** edge, **you** score a point.
-4. If the ball passes the **right** edge, the **CPU** scores a point.
-5. After each point the ball resets to the centre and picks a new random direction.
-6. There is no win condition. Play as long as you like and try to beat the CPU's score!
+3. The **bounce angle depends on where the ball hits the paddle**:
+   - Hit the **centre** of the paddle → the ball returns almost straight (0°).
+   - Hit the **top or bottom edge** → the ball returns at up to **45°** upward or downward.
+4. If the ball passes the **left** edge, **you** score a point.
+5. If the ball passes the **right** edge, the **CPU** scores a point.
+6. After each point the ball resets to the centre and launches at a random angle between 15° and 45° in a random direction.
+7. There is no win condition. Play as long as you like and try to beat the CPU's score!
 
 > **Scoreboard layout:** the **CPU score** is displayed on the left half of the screen and the **Player score** on the right half, directly above each side's paddle.
+
+> 💡 **Strategy tip:** The CPU moves at 360 px/s, but a steep 45° shot travels vertically at roughly 424 px/s. Hit the ball near the edge of your paddle to send it at a sharp angle the CPU can't keep up with.
 
 ---
 
@@ -67,6 +73,8 @@ A classic **Pong** game written in modern **C++20** using the [raylib](https://w
 |------------|---------|
 | **C++20** | Main programming language |
 | **[raylib 5.5](https://github.com/raysan5/raylib)** | Windowing, rendering, input, collision helpers |
+| **raymath** | `Clamp()` for the CPU's movement (bundled with raylib) |
+| **`<cmath>`** | `std::cos` / `std::sin` for velocity calculations |
 | **CMake ≥ 3.24** | Build system generator |
 | **FetchContent** | Downloads raylib at configure time |
 | **Ninja** *(optional)* | Fast build backend (used in the author's setup) |
@@ -77,6 +85,7 @@ A classic **Pong** game written in modern **C++20** using the [raylib](https://w
 
 ```
 PongGame/
+├── .gitignore         # Excludes the build/ folder from Git
 ├── CMakeLists.txt     # Build configuration (fetches raylib, builds the executable)
 ├── main.cpp           # All game code: Ball, Paddle, CPUPaddle, and the game loop
 ├── README.md          # You are here
@@ -86,10 +95,20 @@ PongGame/
     │   ├── raylib-build/      #   raylib compiled objects & library
     │   └── raylib-subbuild/   #   FetchContent helper build
     ├── CMakeFiles/            # CMake's internal bookkeeping
-    ├── CMakeCache.txt         # Cached configuration variables
+    │   ├── <cmake-version>/   #   Compiler detection results (e.g. 4.4.1)
+    │   ├── CMakeScratch/      #   Temporary configure-time files
+    │   ├── pkgRedirects/      #   Package redirect files
+    │   ├── PongGame.dir/      #   Object files for the game target
+    │   ├── cmake.check_cache
+    │   ├── CMakeConfigureLog.yaml
+    │   ├── InstallScripts.json
+    │   ├── rules.ninja
+    │   └── TargetDirectories.txt
+    ├── .ninja_deps            # Ninja header-dependency info
+    ├── .ninja_log             # Ninja build history
     ├── build.ninja            # Ninja build rules
-    ├── rules.ninja            # Ninja rule definitions
     ├── cmake_install.cmake    # Install script
+    ├── CMakeCache.txt         # Cached configuration variables
     ├── CPackConfig.cmake      # Packaging config (CPack)
     ├── CPackSourceConfig.cmake
     └── PongGame.exe           # ← The compiled game
@@ -101,6 +120,7 @@ PongGame/
 |---------------|-------------|
 | `main.cpp` | The entire game: classes, game state, update logic, collision handling, and rendering. |
 | `CMakeLists.txt` | Tells CMake how to download raylib, compile `main.cpp`, and link everything together. |
+| `.gitignore` | Contains `build/` so generated files are never committed. |
 | `build/` | Output directory created when you configure/build. Everything inside is **auto-generated** and safe to delete. |
 | `build/_deps/` | Where `FetchContent` stores the raylib source (`raylib-src`), its build output (`raylib-build`), and the helper sub-project used to download it (`raylib-subbuild`). |
 | `build/CMakeFiles/` | CMake's internal files: compiler detection results, scratch space, package redirects, and the per-target `PongGame.dir` with object files. |
@@ -108,7 +128,7 @@ PongGame/
 | `build/build.ninja`, `rules.ninja`, `.ninja_deps`, `.ninja_log` | Files used by the Ninja build tool: the build graph, rules, dependency info, and build history. |
 | `build/PongGame.exe` | The final executable (on Linux/macOS it will be named `PongGame` with no extension). |
 
-> 💡 **Tip:** The `build/` folder should **not** be uploaded to GitHub. See the [.gitignore suggestion](#-getting-started) below.
+> 💡 **Tip:** The `build/` folder should **not** be uploaded to GitHub. The included `.gitignore` already handles this.
 
 ---
 
@@ -174,7 +194,7 @@ cmake --build build --config Release
 
 ### Recommended `.gitignore`
 
-Create a `.gitignore` file in the project root so generated files are not committed:
+The project already ignores the build folder. A fuller version you may want to use:
 
 ```gitignore
 build/
@@ -235,9 +255,13 @@ Creates the `PongGame` executable from `main.cpp` and links it against raylib. `
 
 ## 🔍 Code Walkthrough (main.cpp)
 
-### 1. Global state & colours
+### 1. Includes, global state & colours
 
 ```cpp
+#include <raylib.h>
+#include <raymath.h>
+#include <cmath>
+
 int playerScore = 0;
 int cpuScore = 0;
 
@@ -247,6 +271,7 @@ Color Light_green = Color{129, 204, 184, 255};
 Color Yellow      = Color{243, 213, 91, 255};
 ```
 
+- `raylib.h` provides windowing, drawing, input and collision functions. `raymath.h` provides `Clamp()`. `<cmath>` provides `std::cos` and `std::sin`.
 - `playerScore` and `cpuScore` are global counters shared between the ball logic and the drawing code.
 - Four custom `Color` values (RGBA) define the game's theme:
 
@@ -264,21 +289,38 @@ Represents the ball: position, velocity, and size.
 | Member | Type | Purpose |
 |--------|------|---------|
 | `x`, `y` | `float` | Centre position of the ball |
-| `speed_x`, `speed_y` | `int` | Pixels moved per frame on each axis |
+| `speed_x`, `speed_y` | `float` | Velocity on each axis, in **pixels per second** |
 | `radius` | `int` | Ball radius in pixels |
+| `SPEED` | `static constexpr float` | Total ball speed: **600 px/s** (constant magnitude) |
+| `MAX_BOUNCE_ANGLE` | `static constexpr float` | Maximum rebound angle off a paddle: **45°** |
 
 | Method | What it does |
 |--------|--------------|
 | `Draw()` | Draws the ball as a yellow filled circle with `DrawCircle`. |
-| `Update()` | Moves the ball by its speed each frame, bounces it off the top/bottom walls by flipping `speed_y`, and detects scoring when it touches the left/right edges. |
-| `resetball()` | Re-centres the ball and multiplies each speed component by a randomly chosen `-1` or `1`, so the next serve goes in a random diagonal direction. |
+| `Update(float dt)` | Moves the ball by `speed × dt`, bounces it off the top/bottom walls, and detects scoring at the left/right edges. |
+| `resetball()` | Re-centres the ball and launches it at a random angle (15°–45°) with a random horizontal and vertical direction. Speed magnitude stays at `SPEED`. |
+| `getOffset(centre, paddleHeight)` | Returns how far from the paddle's centre the ball is, normalised so the paddle's top edge is `-1`, the centre is `0`, and the bottom edge is `+1`. |
+| `setVelocity(angle, moveRight)` | Sets the velocity from an angle in degrees (using `cos` for X and `sin` for Y) and flips the X direction if the ball should move left. |
+
+**Wall bounces inside `Update()`:**
+
+- Each wall check also verifies the ball's travel direction (e.g. `speed_y > 0` for the bottom wall), and snaps the ball back inside the screen before flipping `speed_y`. This prevents the ball from getting stuck jittering inside a wall.
 
 **Scoring logic inside `Update()`:**
 
-- Ball touches the **right** edge → `cpuScore++`
-- Ball touches the **left** edge → `playerScore++`
+- Ball touches the **right** edge → `cpuScore++`, then `resetball()`
+- Ball touches the **left** edge → `playerScore++`, then `resetball()`
 
 > The player's paddle is on the **right**, so the ball escaping on the right is a point for the CPU, and vice versa.
+
+**Launch velocity:**
+
+```cpp
+speed_x = directionX * SPEED * std::cos(angle);
+speed_y = directionY * SPEED * std::sin(angle);
+```
+
+Because `cos² + sin² = 1`, the ball always travels at exactly `SPEED` regardless of the random angle.
 
 ### 3. `Paddle` class (player)
 
@@ -286,26 +328,37 @@ Represents the ball: position, velocity, and size.
 |--------|---------|
 | `x`, `y` | Top-left corner of the paddle |
 | `width`, `height` | Paddle dimensions |
-| `speed` | Pixels moved per frame |
+| `speed` | Movement speed in pixels per second |
+| `centre` | Vertical centre of the paddle (`y + height / 2`), recalculated every frame and used for bounce-angle calculations |
 | `LimitMovement()` *(protected)* | Clamps the paddle so it can't leave the screen (top or bottom). |
 | `Draw()` | Draws a white **rounded rectangle** using `DrawRectangleRounded` (roundness `0.8`). |
-| `update()` | Reads the keyboard (`KEY_UP` / `KEY_DOWN`), moves the paddle, then keeps it on screen. |
+| `update(float dt)` | Reads the keyboard (`KEY_UP` / `KEY_DOWN`), moves the paddle by `speed × dt`, then keeps it on screen. |
 
 `LimitMovement()` is `protected` so that derived classes (like the CPU paddle) can reuse it, while code outside the class hierarchy cannot call it.
 
 ### 4. `CPUPaddle` class (opponent AI)
 
-`CPUPaddle` **inherits** from `Paddle` and overrides the update behaviour with a new `update(int ballY)` method:
+`CPUPaddle` **inherits** from `Paddle` and provides its own `update(float ballY, float dt)` method:
 
 ```cpp
-void update(int ballY){
-    if(y + height/2 < ballY){ y += speed; }   // paddle centre is above the ball → move down
-    if(y + height/2 > ballY){ y -= speed; }   // paddle centre is below the ball → move up
+void update(float ballY, float dt)
+{
+    float distance = ballY - (y + height / 2.0f);
+    float maxMovement = speed * dt;
+
+    y += Clamp(distance, -maxMovement, maxMovement);
+
     LimitMovement();
 }
 ```
 
-The AI simply **tracks the ball's vertical position**. It compares the centre of its paddle to the ball's `y` and moves toward it by `speed` pixels each frame. It's limited by its movement speed (6 px/frame), so it can be out-maneuvered by a fast vertical ball (7 px/frame).
+The AI **tracks the ball's vertical position**:
+
+1. It measures the distance between the ball and the centre of its paddle.
+2. It clamps that distance to the maximum it can travel this frame (`speed × dt`).
+3. It moves by the clamped amount, which gives smooth motion and **no jittering** when the paddle is already aligned with the ball.
+
+Because the CPU is capped at 360 px/s while a steep ball can travel vertically at up to ~424 px/s (`600 × sin 45°`), the CPU can be out-maneuvered by well-aimed shots.
 
 ### 5. Object instances
 
@@ -320,33 +373,61 @@ Global instances shared by the game loop.
 ### 6. `main()`: setup
 
 1. **Screen size:** `1280 × 800` pixels.
-2. **Ball init:** starts at the centre, `speed_x = 7`, `speed_y = 7`, `radius = 20`.
-3. **Paddles init:** each is `25 × 120` pixels with `speed = 6`.
+2. **Ball init:** starts at the centre, moving at 45° (down-right) with `SPEED = 600 px/s`, `radius = 20`.
+3. **Paddles init:** each is `25 × 120` pixels with `speed = 360` px/s.
    - Left (CPU) paddle: `x = 10`
    - Right (player) paddle: `x = screenWidth - width - 10`
    - Both are vertically centred.
 4. `InitWindow(...)` opens the window titled **"Pong Game"**.
-5. `SetTargetFPS(60)` caps the frame rate so the game runs at the same speed everywhere.
+5. `SetTargetFPS(60)` caps the frame rate at 60 FPS.
 
 ### 7. `main()`: the game loop
 
-The loop runs until `WindowShouldClose()` returns true (window closed or `Esc` pressed). Each frame does three things:
+The loop runs until `WindowShouldClose()` returns true (window closed or `Esc` pressed). Each frame does four things:
 
 **① Update**
 ```cpp
-ball.Update();
-rightPaddle.update();
-leftPaddle.update(ball.y);
+float dt = GetFrameTime();
+ball.Update(dt);
+rightPaddle.update(dt);
+leftPaddle.update(ball.y, dt);
 ```
-Moves the ball, reads player input, and runs the CPU's tracking logic.
+`GetFrameTime()` returns the seconds elapsed since the last frame. Multiplying every speed by `dt` keeps movement consistent even if the frame rate fluctuates.
 
-**② Collision detection**
+**② Centre calculation**
 ```cpp
-CheckCollisionCircleRec(Vector2{ball.x, ball.y}, ball.radius, Rectangle{...paddle...})
+leftPaddle.centre  = leftPaddle.y  + leftPaddle.height  / 2;
+rightPaddle.centre = rightPaddle.y + rightPaddle.height / 2;
 ```
-raylib's circle-vs-rectangle test is used for each paddle. When the ball hits a paddle, `speed_x` is multiplied by `-1`, sending it back the other way.
+Updates each paddle's centre after it has moved, ready for collision handling.
 
-**③ Draw**
+**③ Collision detection and bounce angle**
+```cpp
+if (ball.speed_x > 0 && CheckCollisionCircleRec(Vector2{ball.x, ball.y}, ball.radius, Rectangle{...rightPaddle...}))
+{
+    ball.x = rightPaddle.x - ball.radius;                      // correct position
+    float offset = Clamp(ball.getOffset(rightPaddle.centre, rightPaddle.height), -1.0f, 1.0f);
+    ball.setVelocity(offset * Ball::MAX_BOUNCE_ANGLE, false);  // send ball left
+}
+```
+
+For each paddle:
+
+1. **Direction check:** the right paddle is only tested when the ball moves right (`speed_x > 0`), the left paddle only when it moves left. This avoids repeated hits while the ball is still overlapping.
+2. **Collision test:** raylib's circle-vs-rectangle test.
+3. **Position correction:** the ball is placed flush against the paddle's face.
+4. **Offset:** the hit position is normalised to `[-1, 1]` and clamped (so corner hits can't exceed the limits).
+5. **New velocity:** `angle = offset × 45°`, and the ball is sent back in the opposite horizontal direction.
+
+| Hit position | Offset | Bounce angle |
+|--------------|--------|--------------|
+| Top edge | `-1.0` | `-45°` (upward) |
+| Upper half | `-0.5` | `-22.5°` |
+| Centre | `0.0` | `0°` (straight) |
+| Lower half | `+0.5` | `+22.5°` |
+| Bottom edge | `+1.0` | `+45°` (downward) |
+
+**④ Draw**
 
 Drawing happens in this order (later items appear on top):
 
@@ -372,12 +453,15 @@ All values live in `main.cpp` and are easy to tweak:
 |---------|---------|-------|--------|
 | Screen width | `1280` | `screenWidth` | Window width in pixels |
 | Screen height | `800` | `screenHeight` | Window height in pixels |
-| Ball speed | `7` / `7` | `ball.speed_x`, `ball.speed_y` | Ball velocity per frame |
+| Ball speed | `600` px/s | `Ball::SPEED` | Total ball velocity (constant) |
+| Max bounce angle | `45°` | `Ball::MAX_BOUNCE_ANGLE` | How sharply the paddle can redirect the ball |
+| Serve angle range | `15°–45°` | `resetball()` | Random angle of each new serve |
+| Initial ball angle | `45°` | `initialAngle` in `main()` | Direction of the very first serve |
 | Ball radius | `20` | `ball.radius` | Ball size |
 | Paddle size | `25 × 120` | `width`, `height` | Paddle dimensions |
-| Player speed | `6` | `rightPaddle.speed` | How fast you move |
-| CPU speed | `6` | `leftPaddle.speed` | **Difficulty knob**: lower is easier, higher is harder |
-| Frame rate | `60` | `SetTargetFPS` | Game tick rate |
+| Player speed | `360` px/s | `rightPaddle.speed` | How fast you move |
+| CPU speed | `360` px/s | `leftPaddle.speed` | **Difficulty knob**: lower is easier, higher is harder |
+| Frame rate | `60` | `SetTargetFPS` | Frame cap |
 
 ---
 
@@ -385,9 +469,10 @@ All values live in `main.cpp` and are easy to tweak:
 
 - **No win condition or game-over screen.** The game continues indefinitely.
 - **No start menu, pause, or restart.**
-- **Paddle collision is a simple direction flip.** The ball's angle does not depend on where it hits the paddle, and in rare cases the ball can briefly clip inside a paddle.
 - **Ball speed is constant.** It does not accelerate as rallies get longer.
-- **CPU tracks perfectly** without any reaction delay or mistakes; it is only limited by its paddle speed.
+- **CPU has no reaction delay or mistakes.** It always tracks the ball's exact `y` position and is only limited by its paddle speed.
+- **Collisions are tested once per frame.** At very high ball speeds or very low frame rates the ball could pass through a paddle.
+- **Scores are not saved** between sessions.
 - **No sound effects or music.**
 - **Single input scheme.** Only the arrow keys control the player.
 
@@ -397,14 +482,14 @@ All values live in `main.cpp` and are easy to tweak:
 
 - [ ] Add a start menu and pause screen
 - [ ] Add a win condition (e.g., first to 10 points)
-- [ ] Vary the bounce angle depending on where the ball hits the paddle
 - [ ] Gradually increase ball speed during a rally
-- [ ] Add selectable difficulty levels (adjust CPU speed / reaction delay)
+- [ ] Add selectable difficulty levels (adjust CPU speed / add reaction delay or error)
 - [ ] Add a two-player local mode (W/S for the second paddle)
 - [ ] Add sound effects using raylib's audio module
 - [ ] Split `main.cpp` into separate header/source files (`Ball`, `Paddle`, `CPUPaddle`)
 - [ ] Add particle effects or ball trails
 - [ ] Add a high-score tracker
+- [ ] Add swept collision detection for very high ball speeds
 
 ---
 
