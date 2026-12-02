@@ -5,9 +5,8 @@ int cpuScore = 0;
 // float dt = GetFrameTime();
 Color Green = Color{38, 185, 154, 255};
 Color Dark_green = Color{20, 160, 133, 255};
-Color Light_green = Color{129,204,184,255};
+Color Light_green = Color{129, 204, 184, 255};
 Color Yellow = Color{243, 213, 91, 255};
-
 
 class Ball
 { // Class for the ball in the game
@@ -21,91 +20,109 @@ public:
         DrawCircle(x, y, radius, Yellow);
     }
 
-    void Update(float dt){
-        x += speed_x*dt;
-        y += speed_y*dt;
+    void Update(float dt)
+    {
+        x += speed_x * dt;
+        y += speed_y * dt;
 
-        if(y + radius >= GetScreenHeight() || y - radius <= 0){
+        if ((speed_y > 0 && (y + radius >= GetScreenHeight())))
+        {
+            y = GetScreenHeight() - radius;
             speed_y *= -1;
         }
-        if(x + radius >= GetScreenWidth()){ // Cpu wins a point
+        if ((speed_y < 0 && (y - radius <= 0)))
+        {
+            y = radius;
+            speed_y *= -1;
+        }
+        if (x + radius >= GetScreenWidth())
+        { // Cpu wins a point
             cpuScore++;
             resetball();
-        } 
-        if(x - radius <= 0){ // Player wins a point
+        }
+        if (x - radius <= 0)
+        { // Player wins a point
             playerScore++;
             resetball();
-
         }
     }
 
-    void resetball(){
+    void resetball()
+    {
         x = GetScreenWidth() / 2;
         y = GetScreenHeight() / 2;
 
-        int speedChoices[2] = {-1,1};
-        speed_x *= speedChoices[GetRandomValue(0,1)];
-        speed_y *= speedChoices[GetRandomValue(0,1)];
+        int speedChoices[2] = {-1, 1};
+        speed_x *= speedChoices[GetRandomValue(0, 1)];
+        speed_y *= speedChoices[GetRandomValue(0, 1)];
     }
 };
 
-//Paddle class
+// Paddle class
 class Paddle
 {
 protected:
-    void LimitMovement(){
-        if(y <= 0){
+    void LimitMovement()
+    {
+        if (y <= 0)
+        {
             y = 0;
         }
-        if(y + height >= GetScreenHeight()){
+        if (y + height >= GetScreenHeight())
+        {
             y = GetScreenHeight() - height;
         }
     }
+
 public:
-    float x,y;
+    float x, y;
     float width, height;
     float speed;
 
-    void Draw(){
-        DrawRectangleRounded(Rectangle{x,y,width,height}, 0.8, 0, WHITE);
+    void Draw()
+    {
+        DrawRectangleRounded(Rectangle{x, y, width, height}, 0.8, 0, WHITE);
     }
 
-    void update(float dt){
-        if(IsKeyDown(KEY_UP)){
-            y -= speed*dt;
+    void update(float dt)
+    {
+        if (IsKeyDown(KEY_UP))
+        {
+            y -= speed * dt;
         }
-        if(IsKeyDown(KEY_DOWN)){
-            y += speed*dt;
+        if (IsKeyDown(KEY_DOWN))
+        {
+            y += speed * dt;
         }
 
-        if(y <= 0){
+        if (y <= 0)
+        {
             y = 0;
         }
-        if(y + height >= GetScreenHeight()){
+        if (y + height >= GetScreenHeight())
+        {
             y = GetScreenHeight() - height;
         }
         LimitMovement();
     }
-    
-
 };
 
 class CPUPaddle : public Paddle
 {
-    public: 
-    void update(int ballY, float dt){
-        if(y + height/2 < ballY){
-            y += speed*dt;
+public:
+    void update(int ballY, float dt)
+    {
+        if (y + height / 2 < ballY)
+        {
+            y += speed * dt;
         }
-        if(y + height/2 > ballY){
-            y -= speed*dt;
+        if (y + height / 2 > ballY)
+        {
+            y -= speed * dt;
         }
         LimitMovement();
     }
-    
-
 };
-
 
 Paddle rightPaddle;
 CPUPaddle leftPaddle;
@@ -117,60 +134,62 @@ int main()
     const int screenWidth = 1280;
     const int screenHeight = 800;
 
-    //Ball
+    // Ball
     ball.x = screenWidth / 2;
     ball.y = screenHeight / 2;
     ball.speed_x = 420; // 7*60
     ball.speed_y = 420; // 7*60
     ball.radius = 20;
 
-    //left Paddle initialization
+    // left Paddle initialization
     leftPaddle.width = 25;
     leftPaddle.height = 120;
     leftPaddle.x = 10;
     leftPaddle.y = screenHeight / 2 - (leftPaddle.height / 2);
-    leftPaddle.speed = 360; //360 pixels per second
+    leftPaddle.speed = 360; // 360 pixels per second
 
-
-    //right paddle initialization
+    // right paddle initialization
     rightPaddle.width = 25;
     rightPaddle.height = 120;
     rightPaddle.x = screenWidth - rightPaddle.width - 10;
     rightPaddle.y = screenHeight / 2 - (rightPaddle.height / 2);
-    rightPaddle.speed = 360; //360 pixels per second
+    rightPaddle.speed = 360; // 360 pixels per second
 
     InitWindow(screenWidth, screenHeight, "Pong Game");
-    SetTargetFPS(30); // This makes sure each computer runs on the same speed.
-    //7 pixels × 60 frames = 420 pixels per second
-    
+    SetTargetFPS(60); // This makes sure each computer runs on the same speed.
+    // 7 pixels × 60 frames = 420 pixels per second
 
     // Game loop
     while (!WindowShouldClose())
-    {   //Updating positions of the ball and paddles
-        float dt = GetFrameTime(); // Here as it measure the time between frames, so it can work only when the window is open, so it is inside the game loop.   
+    {                              // Updating positions of the ball and paddles
+        float dt = GetFrameTime(); // Here as it measure the time between frames, so it can work only when the window is open, so it is inside the game loop.
         ball.Update(dt);
         rightPaddle.update(dt);
         leftPaddle.update(ball.y, dt);
 
-        //Checking Collisions
-        if(CheckCollisionCircleRec(Vector2{ball.x, ball.y}, ball.radius, Rectangle{rightPaddle.x, rightPaddle.y, rightPaddle.width, rightPaddle.height})){
+        // Checking Collisions
+        if (ball.speed_x > 0 && CheckCollisionCircleRec(Vector2{ball.x, ball.y}, ball.radius, Rectangle{rightPaddle.x, rightPaddle.y, rightPaddle.width, rightPaddle.height}))
+        {
+            ball.x = rightPaddle.x - ball.radius;
             ball.speed_x *= -1;
         }
-        if(CheckCollisionCircleRec(Vector2{ball.x, ball.y}, ball.radius, Rectangle{leftPaddle.x, leftPaddle.y, leftPaddle.width, leftPaddle.height})){
+        if (ball.speed_x < 0 && CheckCollisionCircleRec(Vector2{ball.x, ball.y}, ball.radius, Rectangle{leftPaddle.x, leftPaddle.y, leftPaddle.width, leftPaddle.height}))
+        {
+            ball.x = (leftPaddle.x + leftPaddle.width) + ball.radius;
             ball.speed_x *= -1;
         }
 
-        //Drawing logic
+        // Drawing logic
         BeginDrawing();
         ClearBackground(Dark_green);
-        DrawRectangle(screenWidth/2,0,screenWidth/2,screenHeight,Green);
-        DrawCircle(screenWidth/2,screenHeight/2,150,Light_green);
-        ball.Draw(); // Draw the ball
-        leftPaddle.Draw(); // Draw the left paddle
-        rightPaddle.Draw(); // Draw the right paddle
-        DrawLine(screenWidth / 2, 0, screenWidth / 2, screenHeight, WHITE); // Middle line
-        DrawText(TextFormat("%i",cpuScore), screenWidth / 4 - 20, 20, 80, WHITE); // Draw CPU score
-        DrawText(TextFormat("%i",playerScore), 3*screenWidth / 4 - 20, 20, 80, WHITE); // Draw Player score
+        DrawRectangle(screenWidth / 2, 0, screenWidth / 2, screenHeight, Green);
+        DrawCircle(screenWidth / 2, screenHeight / 2, 150, Light_green);
+        ball.Draw();                                                                      // Draw the ball
+        leftPaddle.Draw();                                                                // Draw the left paddle
+        rightPaddle.Draw();                                                               // Draw the right paddle
+        DrawLine(screenWidth / 2, 0, screenWidth / 2, screenHeight, WHITE);               // Middle line
+        DrawText(TextFormat("%i", cpuScore), screenWidth / 4 - 20, 20, 80, WHITE);        // Draw CPU score
+        DrawText(TextFormat("%i", playerScore), 3 * screenWidth / 4 - 20, 20, 80, WHITE); // Draw Player score
 
         EndDrawing();
     }
